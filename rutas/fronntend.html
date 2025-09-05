@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="style.css">
+
+    <title>Gestión de Artículos</title>
+</head>
+<body>
+    <div class="container">
+    <h1>Gestión de Artículos</h1>
+
+    <h2>Crear Artículo</h2>
+    <form id="crearForm">
+        <input type="text" id="titulo" placeholder="Título" required>
+        <br>
+        <textarea id="contenido" placeholder="Contenido" required></textarea>
+        <br>
+        <button type="submit">Crear</button>
+    </form>
+
+    <h2>Editar Artículo</h2>
+    <form id="editarForm">
+        <input type="text" id="editarId" placeholder="ID del artículo" required>
+        <br>
+        <input type="text" id="editarTitulo" placeholder="Nuevo título">
+        <br>
+        <textarea id="editarContenido" placeholder="Nuevo contenido"></textarea>
+        <br>
+        <button type="submit">Editar</button>
+    </form>
+
+    <h2>Subir Imagen a Artículo</h2>
+    <form id="imagenForm" enctype="multipart/form-data">
+        <input type="text" id="imagenId" placeholder="ID del artículo" required>
+        <input type="file" id="imagenArchivo" name="imagen" accept="image/*" required>
+        <button type="submit">Subir Imagen</button>
+    </form>
+
+    <h2>Eliminar Artículo</h2>
+    <form id="eliminarForm">
+        <input type="text" id="eliminarId" placeholder="ID del artículo" required>
+        <button type="submit">Eliminar</button>
+    </form>
+
+    <h2>Listar Artículos</h2>
+    <button onclick="listarArticulos()">Listar</button>
+    <ul id="listaArticulos"></ul>
+
+    </div>
+
+    <script>
+        // Crear artículo
+        document.getElementById('crearForm').onsubmit = async function(e) {
+            e.preventDefault();
+            const titulo = document.getElementById('titulo').value;
+            const contenido = document.getElementById('contenido').value;
+            const res = await fetch('http://localhost:3900/api/articulo', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ titulo, contenido })
+            });
+            const data = await res.json();
+alert(data.mensaje || "Acción realizada con éxito");
+
+        };
+
+        // Editar artículo
+        document.getElementById('editarForm').onsubmit = async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('editarId').value;
+            const titulo = document.getElementById('editarTitulo').value;
+            const contenido = document.getElementById('editarContenido').value;
+            const body = {};
+            if (titulo) body.titulo = titulo;
+            if (contenido) body.contenido = contenido;
+            const res = await fetch('http://localhost:3900/api/articulo/' + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+           const data = await res.json();
+alert(data.mensaje || "Acción realizada con éxito");
+
+        };
+
+        // Subir imagen
+        document.getElementById('imagenForm').onsubmit = async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('imagenId').value;
+            const archivo = document.getElementById('imagenArchivo').files[0];
+            const formData = new FormData();
+            formData.append('imagen', archivo);
+
+            const res = await fetch('http://localhost:3900/api/subir-imagen/' + id, {
+                method: 'POST',
+                body: formData
+            });
+              const data = await res.json();
+alert(data.mensaje || "Acción realizada con éxito");
+        };
+
+        // Eliminar artículo
+        document.getElementById('eliminarForm').onsubmit = async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('eliminarId').value;
+            const res = await fetch('http://localhost:3900/api/articulo/' + id, {
+                method: 'DELETE'
+            });
+            const data = await res.json();
+alert(data.mensaje || "Acción realizada con éxito");
+
+        };
+
+        // Listar artículos
+        async function listarArticulos() {
+            const res = await fetch('http://localhost:3900/api/articulos');
+            const data = await res.json();
+            const lista = document.getElementById('listaArticulos');
+            lista.innerHTML = '';
+            (data.articulos || []).forEach(a => {
+                const li = document.createElement('li');
+                li.innerHTML = `ID: ${a._id} | Título: ${a.titulo} | Contenido: ${a.contenido}`;
+                // Mostrar imagen si existe
+                if (a.imgUrl && a.imgUrl !== "default.png") {
+                    li.innerHTML += `<br><img src="http://localhost:3900/api/imagen/${a.imgUrl}" alt="Imagen" width="100">`;
+                }
+                lista.appendChild(li);
+            });
+        }
+    </script>
+</body>
+</html>
